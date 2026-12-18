@@ -8,6 +8,11 @@ Soil provider selection by boundary `country`:
 Per-year crop rotation/crop-type sources by country (CDL, AAFC ACI, and the
 keyless WorldCereal default-model path for every other country):
 [references/crop-rotation-sources.md](references/crop-rotation-sources.md).
+Growing an existing demo farm to more fields, or adding a new state grower,
+without re-running the full pipeline:
+[references/dataset-expansion.md](references/dataset-expansion.md).
+Cross-grower field-level EDA (static figures, tables, and a reproducibility
+manifest): [../eda/field-level-eda/GUIDE.md](../eda/field-level-eda/GUIDE.md).
 ## Example renders
 
 Vision-QC'd sample figures ship under [`examples/`](examples/) — one
@@ -15,6 +20,49 @@ subfolder per output family (`field-maps/`, `soil-maps/`, `maturity/`,
 `field-components/`, `weather-eda/`, `worldcereal/`). PNGs only; regenerated
 runtime artifacts stay outside the repo under `DATA_PIPELINE_DATA_ROOT`
 (see `ASSET_POLICY.md` at the repo root).
+
+
+## Assignment #3 — field-season weather & NDVI storylines
+
+Five committed dashboards for `ia-r3` (Iowa Demo Farm, Kossuth County) pair
+field-masked Sentinel-2 NDVI with NASA POWER modeled daily weather for
+2021–2025. CDL crops are 2021 Soybeans, 2022 Corn, 2023 Soybeans, 2024 Corn,
+and 2025 Soybeans (field purity 90.4–98.6%). Each PNG has four aligned panels
+— discrete NDVI observations, daily precipitation in inches, daily temperature
+in °F, and cumulative capped base-10 °C GDD converted to °F-days — on a shared
+Apr 1 – Oct 31 axis. Titles carry the year and CDL crop; fixed-threshold event
+callouts and NDVI gap shading stay visible in every season.
+
+Method: NDVI is the field-masked mean of valid Sentinel-2 L2A pixels, and
+scenes with less than 50% valid field pixels are excluded. GDD is
+`max(0, (min(T2max, 30 °C) + T2min) / 2 − 10 °C)` accumulated daily, then
+converted to °F-days. Events use fixed thresholds: NDVI gaps ≥45 days, NDVI
+changes ≥0.20, rain ≥1.00 in/day, heat ≥95 °F, dry spells ≥14 days, frost
+≤32 °F, and the 2,000 °F-day GDD milestone.
+
+Limitations: seven in-season NDVI acquisitions per year, 30 m annual CDL
+classes, and gridded modeled weather. NDVI changes are not attributed to
+weather, and no daily NDVI is interpolated.
+
+- Figures: [reports/assignment-3-season-storylines/figures/](reports/assignment-3-season-storylines/figures/)
+- Report, methods, and limitations: [reports/assignment-3-season-storylines/README.md](reports/assignment-3-season-storylines/README.md)
+- Reusable workflow and thresholds: [../eda/season-storylines/GUIDE.md](../eda/season-storylines/GUIDE.md)
+
+Inputs are the Phase 1 tables under
+`${DATA_PIPELINE_DATA_ROOT}/data-pipeline/eda/assignment-3-phase1/tables`.
+NDVI is shown only at actual acquisition dates; the connector line is not
+daily data. NASA POWER weather is modeled data, not an on-farm gauge. Rerun:
+
+```bash
+export DATA_PIPELINE_DATA_ROOT=/absolute/path/to/my-farm-advisor-runtime
+cd "${DATA_PIPELINE_DATA_ROOT}/data-pipeline/src"
+"${DATA_PIPELINE_DATA_ROOT}/data-pipeline/.venv/bin/python" \
+  scripts/reporting/render_season_storylines.py \
+  --out /absolute/path/to/repo/my-farm-advisor/data-pipeline/reports/assignment-3-season-storylines
+```
+
+Validate the rendered set with
+`scripts/tests/check_season_storylines.py --report-dir <same path>`.
 
 
 ## Global parity in one paragraph
@@ -43,6 +91,11 @@ per-year crop class over the boundary) render from the same archive with
 This subskill ships the scripts that build the data-pipeline reports and
 posters. Each runtime host creates its own virtualenv inside the data tree on
 first run; the scripts auto-bootstrap that environment before continuing.
+
+Interactive grower-level web maps from the same canonical boundaries are
+documented in [`grower-web-map/`](grower-web-map/README.md): one lightweight
+HTML file per grower on an ESRI World Imagery basemap, with zoom controls,
+clickable field popups, and a field-list navigator.
 
 ## Quick start
 
